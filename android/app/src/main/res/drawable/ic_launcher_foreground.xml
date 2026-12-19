@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal Freefall teardrop / drop mark centered inside adaptive safe zone -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,24 C54,24 32,48 32,63 C32,75.15 41.85,84 54,84 C66.15,84 76,75.15 76,63 C76,48 54,24 54,24 Z" />
+    <path
+        android:fillColor="#E0F2FE"
+        android:pathData="M54,35 C54,35 42,50 42,61 C42,66.2 45.4,70.5 50,72.2 C47.5,69.3 46.5,65.3 47.4,60.5 C48.4,54.8 54,35 54,35 Z" />
+</vector>

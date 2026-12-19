@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Freefall Android network security policy.
+    Cleartext HTTP traffic is strictly prohibited across the entire app.
+    Runtime outbound requests are further restricted via OkHttp interceptor
+    (AllowedEndpoints.kt) to the following approved HTTPS hosts only:
+      - api.openai.com
+      - api.anthropic.com
+      - generativelanguage.googleapis.com
+      - openrouter.ai
+      - api.deepseek.com
+      - ai-gateway.vercel.sh
+      - integrate.api.nvidia.com
+      - api.typesafe.ai
+      - dashscope-intl.aliyuncs.com
+      - huggingface.co
+    Zero telemetry, analytics, or unapproved third-party endpoints.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
