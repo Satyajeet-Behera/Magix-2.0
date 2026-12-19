@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer segmented HUD arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M 12,2.8 A 9.2,9.2 0 0,1 20.6,8.8 M 20.6,15.2 A 9.2,9.2 0 0,1 12,21.2 M 6.2,19.1 A 9.2,9.2 0 0,1 3.4,8.8"/>
+    <!-- Inner cyan-style HUD arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M 12,5.6 A 6.4,6.4 0 0,1 18.4,12 M 15.2,17.5 A 6.4,6.4 0 0,1 5.6,12 M 8.8,6.5 A 6.4,6.4 0 0,1 12,5.6"/>
+    <!-- Central core ring and dot -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M 12,9.4 A 2.6,2.6 0 1,1 11.99,9.4 Z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 12,10.7 A 1.3,1.3 0 1,1 11.99,10.7 Z"/>
+</vector>

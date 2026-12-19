@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Freefall"
+rootProject.name = "Magix"
 include(":app")

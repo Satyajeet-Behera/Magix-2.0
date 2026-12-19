@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Freefall</string>
-    <string name="accessibility_service_label">Freefall Accessibility</string>
-    <string name="accessibility_service_description">Lets Freefall read visible screen controls (skipping excluded sensitive apps and redacting password fields), dispatch approved gestures, and listen for the double-Esc emergency stop.</string>
+    <string name="app_name">Magix</string>
+    <string name="accessibility_service_label">Magix Assistant</string>
+    <string name="accessibility_service_description">Lets Magix read visible screen controls (skipping excluded sensitive apps and redacting password fields), dispatch approved gestures, and listen for the double-Esc emergency stop.</string>
 </resources>

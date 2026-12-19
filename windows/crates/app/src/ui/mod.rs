@@ -1,4 +1,4 @@
-//! Native Win32 + Direct2D/DirectWrite GUI for Freefall (zero WebView/Electron).
+//! Native Win32 + Direct2D/DirectWrite GUI for Magix (zero WebView/Electron).
 //!
 //! All modules keep pure state/layout/guard logic decoupled from Win32 window handles
 //! so unit tests can exercise state machines, anti-spoof checks, TTL fades, and
@@ -12,27 +12,45 @@ pub mod settings;
 pub mod tray;
 
 use serde::{Deserialize, Serialize};
-use windows::Win32::Foundation::COLORREF;
+use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
-use windows::Win32::UI::WindowsAndMessaging::WM_APP;
+use windows::Win32::Graphics::Dwm::{
+    DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateIconFromResourceEx, HICON, ICON_BIG, ICON_SMALL, LR_DEFAULTCOLOR, SendMessageW, WM_APP,
+    WM_SETICON,
+};
 
-/// Branding kept as "Freefall" per UI parity requirement.
-pub const APP_NAME: &str = "Freefall";
+/// Embedded Magix multi-resolution `.ico` bytes (16..256px RGBA).
+pub const MAGIX_ICO_BYTES: &[u8] =
+    include_bytes!("../../../../../assets/brand/windows/magix.ico");
+
+/// Embedded Magix 512x128 HUD header banner PNG bytes.
+pub const MAGIX_HEADER_PNG: &[u8] =
+    include_bytes!("../../../../../assets/brand/windows/magix_header.png");
+
+/// Embedded Magix 256x256 splash PNG bytes.
+pub const MAGIX_SPLASH_PNG: &[u8] =
+    include_bytes!("../../../../../assets/brand/windows/magix_splash_256.png");
+
+/// User-facing application brand name.
+pub const APP_NAME: &str = "Magix";
 
 /// Custom Win32 message IDs posted to the message/coordinator window.
-pub const WM_FREEFALL_TRAY: u32 = WM_APP + 101;
-pub const WM_FREEFALL_COMMAND: u32 = WM_APP + 102;
-pub const WM_FREEFALL_OVERLAY_TICK: u32 = WM_APP + 103;
+pub const WM_MAGIX_TRAY: u32 = WM_APP + 101;
+pub const WM_MAGIX_COMMAND: u32 = WM_APP + 102;
+pub const WM_MAGIX_OVERLAY_TICK: u32 = WM_APP + 103;
 
 /// Registered Win32 class names.
-pub const CLASS_TRAY_MSG: &str = "FreefallTrayMsgWnd";
-pub const CLASS_OVERLAY: &str = "FreefallOverlayWnd";
-pub const CLASS_COMMAND_BOX: &str = "FreefallCommandBoxWnd";
-pub const CLASS_ONBOARDING: &str = "FreefallOnboardingWnd";
-pub const CLASS_SETTINGS: &str = "FreefallSettingsWnd";
-pub const CLASS_HISTORY: &str = "FreefallHistoryWnd";
+pub const CLASS_TRAY_MSG: &str = "MagixTrayMsgWnd";
+pub const CLASS_OVERLAY: &str = "MagixOverlayWnd";
+pub const CLASS_COMMAND_BOX: &str = "MagixCommandBoxWnd";
+pub const CLASS_ONBOARDING: &str = "MagixOnboardingWnd";
+pub const CLASS_SETTINGS: &str = "MagixSettingsWnd";
+pub const CLASS_HISTORY: &str = "MagixHistoryWnd";
 
-/// Freefall color palette (COLORREF is 0x00BBGGRR on Windows).
+/// Magix J.A.R.V.I.S.-inspired HUD color palette (COLORREF is 0x00BBGGRR on Windows).
 pub mod palette {
     use super::*;
 
@@ -49,27 +67,42 @@ pub mod palette {
         }
     }
 
-    pub const BG_DARK: COLORREF = rgb(18, 20, 26);
-    pub const BG_SURFACE: COLORREF = rgb(28, 31, 40);
-    pub const BG_INPUT: COLORREF = rgb(36, 40, 52);
-    pub const TEXT_PRIMARY: COLORREF = rgb(240, 243, 248);
-    pub const TEXT_MUTED: COLORREF = rgb(154, 162, 178);
-    pub const ACCENT_BLUE: COLORREF = rgb(64, 140, 255);
+    /// Deep obsidian/navy background (`#060B18`).
+    pub const BG_DARK: COLORREF = rgb(6, 11, 24);
+    /// Dark navy HUD surface (`#0A1328`).
+    pub const BG_SURFACE: COLORREF = rgb(10, 19, 40);
+    /// Elevated navy input surface (`#111E3A`).
+    pub const BG_INPUT: COLORREF = rgb(17, 30, 58);
+    /// Crisp HUD ice-white primary text (`#E6F4FF`).
+    pub const TEXT_PRIMARY: COLORREF = rgb(230, 244, 255);
+    /// Muted steel-blue secondary text (`#8CB4D9`).
+    pub const TEXT_MUTED: COLORREF = rgb(140, 180, 217);
+    /// Electric cyan HUD accent (`#00E5FF`).
+    pub const ACCENT_CYAN: COLORREF = rgb(0, 229, 255);
+    /// Cobalt blue HUD accent (`#1E88E5`).
+    pub const ACCENT_BLUE: COLORREF = rgb(30, 136, 229);
     pub const ACCENT_GREEN: COLORREF = rgb(46, 204, 113);
     pub const ACCENT_AMBER: COLORREF = rgb(245, 176, 65);
     pub const ACCENT_RED: COLORREF = rgb(231, 76, 60);
-    pub const BORDER_SUBTLE: COLORREF = rgb(52, 58, 74);
+    /// Subtle HUD cyan-tinted border (`#163B66`).
+    pub const BORDER_SUBTLE: COLORREF = rgb(22, 59, 102);
 
     pub const D2D_TRANSPARENT: D2D1_COLOR_F = rgba_f(0, 0, 0, 0.0);
-    pub const D2D_BLUE: D2D1_COLOR_F = rgba_f(64, 140, 255, 0.95);
+    /// Electric cyan (`#00E5FF`) for active HUD arcs and borders.
+    pub const D2D_CYAN: D2D1_COLOR_F = rgba_f(0, 229, 255, 0.96);
+    /// Soft electric cyan glow (`#00E5FF` at 35% alpha).
+    pub const D2D_CYAN_GLOW: D2D1_COLOR_F = rgba_f(0, 229, 255, 0.35);
+    /// Cobalt blue (`#1E88E5`) for secondary HUD rings and actions.
+    pub const D2D_BLUE: D2D1_COLOR_F = rgba_f(30, 136, 229, 0.95);
     pub const D2D_GREEN: D2D1_COLOR_F = rgba_f(46, 204, 113, 0.95);
     pub const D2D_AMBER: D2D1_COLOR_F = rgba_f(245, 176, 65, 0.95);
     pub const D2D_RED: D2D1_COLOR_F = rgba_f(231, 76, 60, 0.95);
-    pub const D2D_VIOLET: D2D1_COLOR_F = rgba_f(155, 114, 255, 0.95);
-    pub const D2D_SLATE: D2D1_COLOR_F = rgba_f(148, 163, 184, 0.90);
-    pub const D2D_SURFACE: D2D1_COLOR_F = rgba_f(22, 25, 34, 0.92);
-    pub const D2D_WHITE: D2D1_COLOR_F = rgba_f(245, 247, 250, 0.98);
-    pub const D2D_MUTED: D2D1_COLOR_F = rgba_f(175, 184, 198, 0.92);
+    pub const D2D_VIOLET: D2D1_COLOR_F = rgba_f(124, 140, 255, 0.95);
+    pub const D2D_SLATE: D2D1_COLOR_F = rgba_f(140, 180, 217, 0.85);
+    /// Deep obsidian/navy translucent HUD surface (`#060B18`).
+    pub const D2D_SURFACE: D2D1_COLOR_F = rgba_f(6, 11, 24, 0.94);
+    pub const D2D_WHITE: D2D1_COLOR_F = rgba_f(230, 244, 255, 0.98);
+    pub const D2D_MUTED: D2D1_COLOR_F = rgba_f(140, 180, 217, 0.92);
 }
 
 /// Execution mode selected in the tray menu or Command Box.
@@ -326,6 +359,112 @@ pub fn copy_wide_into(dst: &mut [u16], s: &str) {
     }
 }
 
+/// Selects the best-matching icon frame slice from a `.ico` file for `desired_size` px.
+pub fn select_ico_frame(ico_bytes: &[u8], desired_size: u16) -> Option<&[u8]> {
+    if ico_bytes.len() < 6 {
+        return None;
+    }
+    let reserved = u16::from_le_bytes([ico_bytes[0], ico_bytes[1]]);
+    let ico_type = u16::from_le_bytes([ico_bytes[2], ico_bytes[3]]);
+    let count = u16::from_le_bytes([ico_bytes[4], ico_bytes[5]]) as usize;
+    if reserved != 0 || ico_type != 1 || count == 0 {
+        return None;
+    }
+    let dir_end = 6usize.checked_add(count.checked_mul(16)?)?;
+    if ico_bytes.len() < dir_end {
+        return None;
+    }
+
+    let mut best: Option<(u32, &[u8])> = None;
+    for idx in 0..count {
+        let off = 6 + idx * 16;
+        let w = match ico_bytes[off] {
+            0 => 256u16,
+            n => n as u16,
+        };
+        let bytes_in_res = u32::from_le_bytes([
+            ico_bytes[off + 8],
+            ico_bytes[off + 9],
+            ico_bytes[off + 10],
+            ico_bytes[off + 11],
+        ]) as usize;
+        let img_offset = u32::from_le_bytes([
+            ico_bytes[off + 12],
+            ico_bytes[off + 13],
+            ico_bytes[off + 14],
+            ico_bytes[off + 15],
+        ]) as usize;
+        let img_end = img_offset.checked_add(bytes_in_res)?;
+        if img_end > ico_bytes.len() || bytes_in_res == 0 {
+            continue;
+        }
+        let diff = w.abs_diff(desired_size) as u32;
+        if best.is_none_or(|(best_diff, _)| diff < best_diff) {
+            best = Some((diff, &ico_bytes[img_offset..img_end]));
+        }
+    }
+    best.map(|(_, slice)| slice)
+}
+
+/// Creates a native `HICON` from the embedded `MAGIX_ICO_BYTES` without needing `windres.exe`.
+pub fn load_magix_icon(desired_size: u16) -> Option<HICON> {
+    let frame = select_ico_frame(MAGIX_ICO_BYTES, desired_size)?;
+    unsafe {
+        CreateIconFromResourceEx(
+            frame,
+            true,
+            0x0003_0000,
+            desired_size as i32,
+            desired_size as i32,
+            LR_DEFAULTCOLOR,
+        )
+        .ok()
+    }
+}
+
+/// Applies the Magix J.A.R.V.I.S. HUD dark navy titlebar, cyan border, and window icon.
+pub fn apply_hud_window_chrome(hwnd: HWND) {
+    unsafe {
+        let dark: i32 = 1;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            (&dark as *const i32).cast(),
+            std::mem::size_of::<i32>() as u32,
+        );
+        let caption_color = palette::BG_DARK.0;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_CAPTION_COLOR,
+            (&caption_color as *const u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+        );
+        let border_color = palette::ACCENT_CYAN.0;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            (&border_color as *const u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+        );
+        if let Some(small) = load_magix_icon(16) {
+            let _ = SendMessageW(
+                hwnd,
+                WM_SETICON,
+                Some(WPARAM(ICON_SMALL as usize)),
+                Some(LPARAM(small.0 as isize)),
+            );
+        }
+        if let Some(big) = load_magix_icon(32) {
+            let _ = SendMessageW(
+                hwnd,
+                WM_SETICON,
+                Some(WPARAM(ICON_BIG as usize)),
+                Some(LPARAM(big.0 as isize)),
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -348,9 +487,18 @@ mod tests {
     #[test]
     fn copy_wide_into_truncates_safely() {
         let mut buf = [0u16; 6];
-        copy_wide_into(&mut buf, "Freefall");
+        copy_wide_into(&mut buf, "MagixHUD");
         assert_eq!(buf[5], 0);
         let decoded = String::from_utf16_lossy(&buf[..5]);
-        assert_eq!(decoded, "Freef");
+        assert_eq!(decoded, "Magix");
+    }
+
+    #[test]
+    fn embedded_magix_ico_and_brand_assets_parse_cleanly() {
+        assert!(!MAGIX_HEADER_PNG.is_empty());
+        assert!(!MAGIX_SPLASH_PNG.is_empty());
+        assert!(select_ico_frame(MAGIX_ICO_BYTES, 16).is_some());
+        assert!(select_ico_frame(MAGIX_ICO_BYTES, 32).is_some());
+        assert!(select_ico_frame(MAGIX_ICO_BYTES, 256).is_some());
     }
 }

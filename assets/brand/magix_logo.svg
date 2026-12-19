@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Deep obsidian/navy background radial gradient -->
+    <radialGradient id="bgGrad" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#0D1B36"/>
+      <stop offset="65%" stop-color="#070E1F"/>
+      <stop offset="100%" stop-color="#060B18"/>
+    </radialGradient>
+
+    <!-- Central core glow -->
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E0FCFF" stop-opacity="1"/>
+      <stop offset="28%" stop-color="#00E5FF" stop-opacity="0.95"/>
+      <stop offset="62%" stop-color="#1E88E5" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#060B18" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Outer ambient halo -->
+    <radialGradient id="ambientHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.20"/>
+      <stop offset="55%" stop-color="#1E88E5" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#060B18" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Cyan neon glow filter -->
+    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur1"/>
+      <feGaussianBlur stdDeviation="20" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Subtle cobalt glow filter -->
+    <filter id="glowBlue" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+  <circle cx="512" cy="512" r="440" fill="url(#ambientHalo)"/>
+
+  <!-- Outermost thin cobalt-blue reference ring -->
+  <circle cx="512" cy="512" r="410" fill="none" stroke="#1E88E5" stroke-width="4" stroke-opacity="0.45"/>
+
+  <!-- Outer segmented HUD arcs (electric cyan & cobalt blue) -->
+  <g filter="url(#glowBlue)" fill="none" stroke-linecap="round">
+    <!-- Cobalt segmented outer track (r=374) -->
+    <circle cx="512" cy="512" r="374" stroke="#1E88E5" stroke-width="14" stroke-dasharray="180 75 95 75 260 75" stroke-dashoffset="40" stroke-opacity="0.88"/>
+    <!-- Thin inner companion track (r=352) -->
+    <circle cx="512" cy="512" r="352" stroke="#00E5FF" stroke-width="3" stroke-dasharray="40 20 12 20" stroke-opacity="0.55"/>
+  </g>
+
+  <!-- Radial HUD ticks around r=316..336 (12 major, 24 minor) -->
+  <g stroke="#00E5FF" stroke-linecap="round">
+    <!-- 4 cardinal major ticks -->
+    <line x1="512" y1="168" x2="512" y2="206" stroke-width="7" stroke-opacity="0.95"/>
+    <line x1="512" y1="818" x2="512" y2="856" stroke-width="7" stroke-opacity="0.95"/>
+    <line x1="168" y1="512" x2="206" y2="512" stroke-width="7" stroke-opacity="0.95"/>
+    <line x1="818" y1="512" x2="856" y2="512" stroke-width="7" stroke-opacity="0.95"/>
+    <!-- 4 diagonal major ticks (45 deg) -->
+    <line x1="268.7" y1="268.7" x2="294.2" y2="294.2" stroke-width="5" stroke-opacity="0.75"/>
+    <line x1="755.3" y1="268.7" x2="729.8" y2="294.2" stroke-width="5" stroke-opacity="0.75"/>
+    <line x1="268.7" y1="755.3" x2="294.2" y2="729.8" stroke-width="5" stroke-opacity="0.75"/>
+    <line x1="755.3" y1="755.3" x2="729.8" y2="729.8" stroke-width="5" stroke-opacity="0.75"/>
+  </g>
+
+  <!-- Primary glowing electric-cyan HUD arc ring (r=286) -->
+  <g filter="url(#glowCyan)" fill="none" stroke-linecap="round">
+    <circle cx="512" cy="512" r="286" stroke="#00E5FF" stroke-width="22" stroke-dasharray="310 95 220 95 150 95" stroke-dashoffset="-25"/>
+  </g>
+
+  <!-- Mid cobalt-blue counter-arc ring (r=228) -->
+  <g filter="url(#glowBlue)" fill="none" stroke-linecap="round">
+    <circle cx="512" cy="512" r="228" stroke="#1E88E5" stroke-width="14" stroke-dasharray="210 65 140 65 210 65" stroke-dashoffset="110"/>
+    <!-- Fine cyan dashed reticle ring (r=194) -->
+    <circle cx="512" cy="512" r="194" stroke="#00E5FF" stroke-width="4" stroke-dasharray="18 18" stroke-opacity="0.75"/>
+  </g>
+
+  <!-- Inner precision ring (r=150) -->
+  <g filter="url(#glowCyan)" fill="none" stroke-linecap="round">
+    <circle cx="512" cy="512" r="150" stroke="#00E5FF" stroke-width="10" stroke-dasharray="185 50 185 50" stroke-dashoffset="35"/>
+  </g>
+
+  <!-- Central holographic core -->
+  <circle cx="512" cy="512" r="118" fill="url(#coreGlow)"/>
+  <circle cx="512" cy="512" r="68" fill="#060B18" stroke="#00E5FF" stroke-width="6" filter="url(#glowCyan)"/>
+  <circle cx="512" cy="512" r="36" fill="#00E5FF" filter="url(#glowCyan)"/>
+  <circle cx="512" cy="512" r="16" fill="#E6FFFF"/>
+</svg>

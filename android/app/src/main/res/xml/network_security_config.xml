@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Freefall Android network security policy.
+    Magix Android network security policy.
     Cleartext HTTP traffic is strictly prohibited across the entire app.
     Runtime outbound requests are further restricted via OkHttp interceptor
     (AllowedEndpoints.kt) to the following approved HTTPS hosts only:

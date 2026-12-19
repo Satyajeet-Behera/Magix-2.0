@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0F172A</color>
+    <color name="ic_launcher_background">#060B18</color>
+    <color name="magix_navy_bg">#060B18</color>
+    <color name="magix_cyan">#00E5FF</color>
+    <color name="magix_cobalt">#1E88E5</color>
 </resources>

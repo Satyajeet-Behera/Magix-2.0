@@ -109,7 +109,7 @@ pub fn handle_command(state: &mut AppUiState, id: i32, ask_text: &str) -> Option
                 // Trigger confirmation pill instead of silently enabling Drive mode.
                 state.confirm_pill.show(
                     "consent-drive",
-                    "Allow Freefall Drive mode to control your mouse and keyboard?",
+                    "Allow Magix Drive mode to control your mouse and keyboard?",
                     std::time::Instant::now(),
                 );
                 None
@@ -153,6 +153,7 @@ impl CommandBoxWindow {
                 None,
             )?
         };
+        super::apply_hud_window_chrome(hwnd);
 
         let p = layout.padding;
         let inner_w = layout.width - p * 2;
@@ -239,7 +240,7 @@ impl CommandBoxWindow {
             .answer_card
             .as_ref()
             .map(|c| format!("{}\n{}", c.title, c.body))
-            .unwrap_or_else(|| "Ask Freefall to explain, draft, or act on your screen.".to_string());
+            .unwrap_or_else(|| "Ask Magix to explain, draft, or act on your screen.".to_string());
         create_child(hwnd, "STATIC", &answer_text, ctrl_id::ANSWER_CARD, p, cursor_y, inner_w, layout.answer_h)?;
         cursor_y += layout.answer_h + 8;
 

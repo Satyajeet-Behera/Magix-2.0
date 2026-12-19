@@ -11,7 +11,7 @@ use windows::core::{PCWSTR, Result};
 
 use super::{APP_NAME, AppMode, CLASS_HISTORY, to_wide_null};
 
-/// The 6 timing clocks shown in Freefall's waterfall breakdown (milliseconds).
+/// The 6 timing clocks shown in Magix's waterfall breakdown (milliseconds).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct SixClocksMs {
     pub see_ms: u64,
@@ -138,6 +138,7 @@ impl HistoryWindow {
                 None,
             )?
         };
+        super::apply_hud_window_chrome(hwnd);
 
         let edit_cls = to_wide_null("EDIT");
         let query = to_wide_null(&store.search_query);

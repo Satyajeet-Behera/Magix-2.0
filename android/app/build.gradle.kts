@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "app.freefall.android"
+    namespace = "com.magix.assistant"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.freefall.android"
+        applicationId = "com.magix.assistant"
         minSdk = 29
         targetSdk = 36
         versionCode = 1

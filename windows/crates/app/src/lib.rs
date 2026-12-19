@@ -1,4 +1,4 @@
-//! Freefall Windows native client library.
+//! Magix Windows native client library.
 //!
 //! Combines:
 //! - Ported OS backends (`win`, `uia`, `keys`, `winlist`, `frame`, `hooks`, `background`, `brain`)
@@ -27,7 +27,7 @@ use freefall_client_core::protocol::{DEFAULT_BRAIN_URL, Mode};
 use freefall_client_core::runner::{self, Args, RunHooks};
 use freefall_client_core::{consent, fakes};
 
-pub const CLIENT_NAME: &str = concat!("freefall-windows/", env!("CARGO_PKG_VERSION"));
+pub const CLIENT_NAME: &str = concat!("magix-windows/", env!("CARGO_PKG_VERSION"));
 
 /// Windows-specific CLI wrapper around `freefall_client_core::runner::Args`.
 #[derive(Debug, Clone)]
@@ -103,7 +103,7 @@ pub fn parse_win_args(raw: &[String]) -> Result<WinArgs, String> {
 
 pub fn print_help() {
     println!(
-        "{CLIENT_NAME} - Native Windows client (Win32 + Direct2D, zero Electron/WebView2)\n\
+        "{CLIENT_NAME} - Magix Native Windows client (Win32 + Direct2D, zero Electron/WebView2)\n\
          \n\
          USAGE:\n\
            freefall-windows.exe                 Launch tray + Command Box GUI\n\
@@ -151,7 +151,7 @@ pub fn run_doctor(exclude_apps: &[String]) -> Result<(), String> {
         .filter(|(hwnd, _)| privacy_mask::is_elevated_or_protected_window(*hwnd))
         .count();
 
-    println!("Freefall Windows Doctor ({CLIENT_NAME})");
+    println!("Magix Windows Doctor ({CLIENT_NAME})");
     println!("  desktop:        {desktop:?} (frames_held={secure})");
     println!("  exclusions:     {} rules active", exclusions.all_entries().len());
     println!(
@@ -295,7 +295,7 @@ pub fn run_gui(exclude_apps: &[String]) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let _ = box_win.set_visible(true);
 
-    println!("Freefall Windows GUI started ({CLIENT_NAME}). Press Esc twice or quit from tray to exit.");
+    println!("Magix Windows GUI started ({CLIENT_NAME}). Press Esc twice or quit from tray to exit.");
 
     unsafe {
         let mut msg = MSG::default();

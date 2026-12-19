@@ -6,14 +6,16 @@ use windows::Win32::UI::Shell::{
     Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, IDI_APPLICATION, LoadIconW,
-    MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, SetForegroundWindow,
+    AppendMenuW, CreatePopupMenu, DestroyIcon, DestroyMenu, GetCursorPos, HICON, IDI_APPLICATION,
+    LoadIconW, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, SetForegroundWindow,
     TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_NONOTIFY, TPM_RETURNCMD, TrackPopupMenu, WM_CONTEXTMENU,
     WM_LBUTTONUP, WM_RBUTTONUP,
 };
 use windows::core::{PCWSTR, Result};
 
-use super::{APP_NAME, AppMode, UiCommand, WM_FREEFALL_TRAY, copy_wide_into, to_wide_null};
+use super::{
+    APP_NAME, AppMode, UiCommand, WM_MAGIX_TRAY, copy_wide_into, load_magix_icon, to_wide_null,
+};
 
 /// Stable tray icon identifier.
 pub const TRAY_ICON_ID: u32 = 1;
@@ -47,7 +49,7 @@ pub fn command_from_menu_id(id: u32) -> Option<UiCommand> {
     }
 }
 
-/// High-level action produced by handling `WM_FREEFALL_TRAY`.
+/// High-level action produced by handling `WM_MAGIX_TRAY`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     None,
@@ -55,7 +57,7 @@ pub enum TrayEvent {
     ShowMenu,
 }
 
-/// Decodes a `WM_FREEFALL_TRAY` message's `lParam` into a `TrayEvent`.
+/// Decodes a `WM_MAGIX_TRAY` message's `lParam` into a `TrayEvent`.
 pub fn decode_tray_message(lparam: LPARAM) -> TrayEvent {
     let msg = (lparam.0 & 0xFFFF) as u32;
     match msg {
@@ -69,31 +71,41 @@ pub fn decode_tray_message(lparam: LPARAM) -> TrayEvent {
 pub struct TrayIcon {
     hwnd: HWND,
     added: bool,
+    custom_icon: Option<HICON>,
 }
 
 impl TrayIcon {
-    /// Installs the Freefall tray icon bound to `hwnd` using `WM_FREEFALL_TRAY`.
+    /// Installs the Magix tray icon bound to `hwnd` using `WM_MAGIX_TRAY`.
     pub fn add(hwnd: HWND, tooltip: &str) -> Result<Self> {
         let mut data = NOTIFYICONDATAW {
             cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
             hWnd: hwnd,
             uID: TRAY_ICON_ID,
             uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP,
-            uCallbackMessage: WM_FREEFALL_TRAY,
+            uCallbackMessage: WM_MAGIX_TRAY,
             ..Default::default()
         };
 
-        // Use the standard application icon until a bundled .ico resource is attached.
-        if let Ok(icon) = unsafe { LoadIconW(None, IDI_APPLICATION) } {
+        let custom_icon = load_magix_icon(32);
+        if let Some(icon) = custom_icon {
+            data.hIcon = icon;
+        } else if let Ok(icon) = unsafe { LoadIconW(None, IDI_APPLICATION) } {
             data.hIcon = icon;
         }
         copy_wide_into(&mut data.szTip, tooltip);
 
         let ok = unsafe { Shell_NotifyIconW(NIM_ADD, &data) };
         if !ok.as_bool() {
+            if let Some(icon) = custom_icon {
+                let _ = unsafe { DestroyIcon(icon) };
+            }
             return Err(windows::core::Error::from_thread());
         }
-        Ok(Self { hwnd, added: true })
+        Ok(Self {
+            hwnd,
+            added: true,
+            custom_icon,
+        })
     }
 
     /// Updates the tooltip text shown when hovering over the tray icon.
@@ -189,9 +201,12 @@ impl TrayIcon {
         };
         let _ = unsafe { Shell_NotifyIconW(NIM_DELETE, &data) };
         self.added = false;
+        if let Some(icon) = self.custom_icon.take() {
+            let _ = unsafe { DestroyIcon(icon) };
+        }
     }
 
-    /// Helper for callers forwarding `WM_FREEFALL_TRAY` directly.
+    /// Helper for callers forwarding `WM_MAGIX_TRAY` directly.
     pub fn handle_message(&self, _wparam: WPARAM, lparam: LPARAM, mode: AppMode) -> Option<UiCommand> {
         match decode_tray_message(lparam) {
             TrayEvent::LeftClickToggle => Some(UiCommand::ToggleCommandBox),

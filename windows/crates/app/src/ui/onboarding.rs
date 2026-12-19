@@ -20,7 +20,7 @@ use windows::core::{PCWSTR, Result};
 use super::{APP_NAME, CLASS_ONBOARDING, to_wide_null};
 
 pub const HKCU_RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-pub const HKCU_RUN_VALUE: &str = "Freefall";
+pub const HKCU_RUN_VALUE: &str = "Magix";
 
 /// Ordered 5-step onboarding wizard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
@@ -226,7 +226,7 @@ pub mod ctrl_id {
     pub const DISCLOSURE_CHECK: i32 = 3021;
 }
 
-/// Adds or removes the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Freefall` entry.
+/// Adds or removes the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Magix` entry.
 pub fn set_start_at_login(enabled: bool, exe_path: &str) -> Result<()> {
     let subkey = to_wide_null(HKCU_RUN_SUBKEY);
     let value_name = to_wide_null(HKCU_RUN_VALUE);
@@ -256,7 +256,7 @@ pub fn set_start_at_login(enabled: bool, exe_path: &str) -> Result<()> {
     }
 }
 
-/// Checks whether Freefall is registered to start at login in HKCU Run.
+/// Checks whether Magix is registered to start at login in HKCU Run.
 pub fn is_start_at_login_enabled() -> bool {
     let subkey = to_wide_null(HKCU_RUN_SUBKEY);
     let value_name = to_wide_null(HKCU_RUN_VALUE);
@@ -313,6 +313,7 @@ impl OnboardingWindow {
                 None,
             )?
         };
+        super::apply_hud_window_chrome(hwnd);
 
         let header = format!(
             "Step {} of {}: {}",

@@ -1,6 +1,6 @@
-//! Windows Credential Manager wrapper for Freefall API keys and secrets.
+//! Windows Credential Manager wrapper for Magix API keys and secrets.
 //!
-//! All credentials are stored under the target prefix `Freefall:<KEY_NAME>` as
+//! All credentials are stored under the target prefix `Magix:<KEY_NAME>` as
 //! generic per-machine credentials (`CRED_TYPE_GENERIC`). Secret values are
 //! never logged or embedded in error strings.
 
@@ -14,7 +14,10 @@ use windows::Win32::Security::Credentials::{
 use windows::core::{PCWSTR, PWSTR};
 
 /// Target name prefix used in Windows Credential Manager.
-pub const TARGET_PREFIX: &str = "Freefall:";
+pub const TARGET_PREFIX: &str = "Magix:";
+
+/// Legacy target prefix checked on read for backwards compatibility.
+pub const LEGACY_TARGET_PREFIX: &str = "Freefall:";
 
 /// Maximum credential blob size supported by Windows Credential Manager (512 * 5 bytes = 2560).
 pub const MAX_SECRET_BYTES: usize = 2560;
@@ -73,7 +76,7 @@ fn to_wide_null(s: &str) -> Vec<u16> {
     v
 }
 
-/// Save a secret under `Freefall:<key_name>` in Windows Credential Manager.
+/// Save a secret under `Magix:<key_name>` in Windows Credential Manager.
 pub fn save_secret(key_name: &str, secret: &str) -> Result<(), String> {
     if key_name.trim().is_empty() {
         return Err("Credential key name must not be empty".to_string());
@@ -86,7 +89,7 @@ pub fn save_secret(key_name: &str, secret: &str) -> Result<(), String> {
     }
 
     let target = to_wide_null(&target_name(key_name));
-    let user = to_wide_null("freefall");
+    let user = to_wide_null("magix");
 
     let mut cred = CREDENTIALW {
         Flags: CRED_FLAGS(0),
@@ -121,12 +124,26 @@ pub fn save_secret(key_name: &str, secret: &str) -> Result<(), String> {
 
 /// Read a secret from Windows Credential Manager.
 ///
+/// Checks `Magix:<key_name>` first, falling back to legacy `Freefall:<key_name>`.
 /// Returns `Ok(None)` if no credential exists for `key_name`.
 pub fn read_secret(key_name: &str) -> Result<Option<String>, String> {
     if key_name.trim().is_empty() {
         return Ok(None);
     }
-    let target = to_wide_null(&target_name(key_name));
+    let primary = target_name(key_name);
+    if let Some(secret) = read_secret_raw(&primary)? {
+        return Ok(Some(secret));
+    }
+    let trimmed = key_name.trim();
+    if !trimmed.starts_with(TARGET_PREFIX) && !trimmed.starts_with(LEGACY_TARGET_PREFIX) {
+        let legacy = format!("{LEGACY_TARGET_PREFIX}{trimmed}");
+        return read_secret_raw(&legacy);
+    }
+    Ok(None)
+}
+
+fn read_secret_raw(full_target: &str) -> Result<Option<String>, String> {
+    let target = to_wide_null(full_target);
     let mut out_ptr: *mut CREDENTIALW = ptr::null_mut();
 
     // SAFETY: `target` is null-terminated UTF-16 and `out_ptr` is freed via `CredFree`.
@@ -167,8 +184,7 @@ pub fn read_secret(key_name: &str) -> Result<Option<String>, String> {
                 Ok(None)
             } else {
                 Err(format!(
-                    "CredReadW failed for {}: code {}",
-                    target_name(key_name),
+                    "CredReadW failed for {full_target}: code {}",
                     e.code().0
                 ))
             }
@@ -247,12 +263,12 @@ mod tests {
 
     #[test]
     fn target_name_adds_prefix_once() {
-        assert_eq!(target_name("NVIDIA_API_KEY"), "Freefall:NVIDIA_API_KEY");
+        assert_eq!(target_name("NVIDIA_API_KEY"), "Magix:NVIDIA_API_KEY");
         assert_eq!(
-            target_name("Freefall:NVIDIA_API_KEY"),
-            "Freefall:NVIDIA_API_KEY"
+            target_name("Magix:NVIDIA_API_KEY"),
+            "Magix:NVIDIA_API_KEY"
         );
-        assert_eq!(target_name("  OPENAI_API_KEY  "), "Freefall:OPENAI_API_KEY");
+        assert_eq!(target_name("  OPENAI_API_KEY  "), "Magix:OPENAI_API_KEY");
     }
 
     #[test]

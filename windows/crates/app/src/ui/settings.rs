@@ -186,6 +186,7 @@ impl SettingsWindow {
                 None,
             )?
         };
+        super::apply_hud_window_chrome(hwnd);
 
         // Left navigation rail (7 panes).
         for (idx, pane) in SettingsPane::ALL.iter().enumerate() {
@@ -286,7 +287,7 @@ mod tests {
         assert!(s.remove_excluded_app("MyBankApp"));
 
         let report = s.format_diagnostic_report();
-        assert!(report.contains("Freefall Diagnostic Report"));
+        assert!(report.contains("Magix Diagnostic Report"));
         assert!(report.contains("Password masking: true"));
         assert!(report.contains("Esc Esc kill switch: true"));
     }

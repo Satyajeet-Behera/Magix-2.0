@@ -38,14 +38,14 @@ use windows::core::{PCWSTR, Result, w};
 
 use super::{CLASS_OVERLAY, palette, to_wide_null};
 
-/// Synthetic input tag written into `dwExtraInfo` by Freefall's own injector.
+/// Synthetic input tag written into `dwExtraInfo` by Magix's own injector.
 /// The ConfirmPill guard refuses clicks carrying this tag to prevent self-approval.
 pub const AGENT_INPUT_TAG: isize = 0x05C7_D1FE;
 
 /// Minimum settle duration before ConfirmPill buttons accept real user clicks.
 pub const CONFIRM_SETTLE_DURATION: Duration = Duration::from_millis(500);
 
-/// Companion Drop visual state (7 states matching Freefall's macOS companion).
+/// Companion Drop visual state (7 HUD states).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum DropState {
     #[default]
@@ -84,7 +84,7 @@ impl DropState {
     pub fn color(self) -> D2D1_COLOR_F {
         match self {
             DropState::Idle => palette::D2D_SLATE,
-            DropState::Listening => palette::D2D_BLUE,
+            DropState::Listening => palette::D2D_CYAN,
             DropState::Thinking => palette::D2D_VIOLET,
             DropState::Working => palette::D2D_BLUE,
             DropState::Waiting => palette::D2D_AMBER,
@@ -101,7 +101,7 @@ pub enum ConfirmRejectReason {
     NotVisible,
     /// Less than 500ms has elapsed since the pill appeared.
     Settling,
-    /// Click carried Freefall's synthetic `AGENT_INPUT_TAG`.
+    /// Click carried Magix's synthetic `AGENT_INPUT_TAG`.
     SyntheticInput,
 }
 
@@ -334,7 +334,7 @@ pub fn virtual_screen_rect() -> RECT {
 /// Creates the layered, click-through-ready, capture-excluded overlay HWND.
 pub fn create_overlay_window(owner_or_null: Option<HWND>) -> Result<HWND> {
     let class = to_wide_null(CLASS_OVERLAY);
-    let title = to_wide_null("Freefall Overlay");
+    let title = to_wide_null("Magix Overlay");
     let rect = virtual_screen_rect();
     let ex_style = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
 
@@ -358,7 +358,7 @@ pub fn create_overlay_window(owner_or_null: Option<HWND>) -> Result<HWND> {
     unsafe {
         // Pure black acts as the transparent color key so Direct2D shapes float cleanly.
         let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_COLORKEY);
-        // Exclude Freefall's own overlay from screenshots/WGC capture loops.
+        // Exclude Magix's own overlay from screenshots/WGC capture loops.
         let _ = SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE);
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
@@ -625,17 +625,28 @@ impl OverlayRenderer {
                 }
             }
 
-            // 2. Companion Drop indicator in the bottom-right corner.
+            // 2. Companion Drop HUD indicator in the bottom-right corner with glowing cyan ring.
             let drop_x = (width as f32 - 36.0).max(24.0);
             let drop_y = (height as f32 - 64.0).max(24.0);
+            if let Ok(halo_brush) = rt.CreateSolidColorBrush(&palette::D2D_CYAN_GLOW, None) {
+                let halo = D2D1_ELLIPSE {
+                    point: Vector2 {
+                        X: drop_x,
+                        Y: drop_y,
+                    },
+                    radiusX: 21.0,
+                    radiusY: 21.0,
+                };
+                rt.DrawEllipse(&halo, &halo_brush, 2.0, None);
+            }
             if let Ok(drop_brush) = rt.CreateSolidColorBrush(&drop_state.color(), None) {
                 let outer = D2D1_ELLIPSE {
                     point: Vector2 {
                         X: drop_x,
                         Y: drop_y,
                     },
-                    radiusX: 16.0,
-                    radiusY: 16.0,
+                    radiusX: 15.0,
+                    radiusY: 15.0,
                 };
                 rt.FillEllipse(&outer, &drop_brush);
             }
@@ -659,7 +670,7 @@ impl OverlayRenderer {
                     rt.FillRoundedRectangle(&rrect, &bg);
                 }
                 let border_color = if confirm_pill.settle_progress(now) >= 1.0 {
-                    palette::D2D_GREEN
+                    palette::D2D_CYAN
                 } else {
                     palette::D2D_AMBER
                 };
