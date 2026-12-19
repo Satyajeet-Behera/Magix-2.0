@@ -1,0 +1,119 @@
+# ==============================================================================
+# Secrets, Environment & Runtime State
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite
+runs/
+.scratch/
+.tools/
+
+# ==============================================================================
+# Windows Builds (Rust / MSVC / Win32 / WiX / Visual Studio)
+# ==============================================================================
+# Rust / Cargo
+target/
+windows/target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# MSVC / C / C++ / Native Binaries
+*.exe
+*.dll
+*.lib
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.idb
+*.ipdb
+*.iobj
+*.suo
+*.user
+*.sln.docstates
+.vs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+ARM64/
+[Bb]in/
+[Oo]bj/
+
+# WiX / MSI Packaging
+*.msi
+*.wixobj
+*.wixpdb
+*.cab
+.wix/
+windows/packaging/out/
+
+# ==============================================================================
+# Android Builds (Gradle / Kotlin / Jetpack Compose / NDK / Rust JNI)
+# ==============================================================================
+# Gradle & Build Outputs
+.gradle/
+**/build/
+android/.gradle/
+android/**/build/
+android/local.properties
+local.properties
+captures/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+
+# APKs, Bundles, Native Libs & Keystores
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.so
+*.a
+*.jks
+*.keystore
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# NDK / CMake / JNI
+.cxx/
+.externalNativeBuild/
+obj/
+*.hprof
+
+# ==============================================================================
+# Python (Brain Runtime & Tooling)
+# ==============================================================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==============================================================================
+# OS & Editor Artifacts
+# ==============================================================================
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
