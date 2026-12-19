@@ -16,6 +16,7 @@ runs/
 # Rust / Cargo
 target/
 windows/target/
+windows/.vendor/
 **/*.rs.bk
 Cargo.lock.bak
 
