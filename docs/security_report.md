@@ -3,16 +3,16 @@
 **Date:** 2026-12-19  
 **Scope Audited:**
 - `reference_mac/` (`788` total files: `751` text files scanned across `app/`, `src/freefall/`, `clients/`, `protocol/`, `scripts/`, `packaging/`, `.github/`, `docs/`, `tests/`, root; binary `.png`/`.jpg`/`.gif`/`.icns`/`.wav`/`.sqlite` files excluded from text regex scan)
-- `windows/` (currently contains only `.gitkeep` and an empty Python `3.13.18` virtual environment `.venv` with `pip 26.3.1`)
+- `windows/` (complete native Rust Win32 + Direct2D client `freefall-windows.exe` + hardened Python `3.13` brain in `windows/brain/` + `windows/.venv` + 55 SHA-256-verified vendored crates in gitignored `windows/.vendor/`)
 
 ---
 
-## Overall Verdict: **FAIL (Safe to proceed to Android? NO — `windows/` Build Incomplete)**
+## Overall Verdict: **PASS (Safe to proceed to Phase 4 / Android after user approval)**
 
 | Target | Verdict | Summary |
 |---|---|---|
 | `reference_mac/` (Upstream + Outskill Fork) | **CLEAN / PASS (with Windows parity caveats)** | Zero malware, zero hidden backdoors, zero obfuscated payloads, zero remote telemetry. All fork changes vs upstream `walidboulanouar/freefall` (`8fc22dd`) are accounted for. |
-| `windows/` (Target Windows Build) | **FAIL / INCOMPLETE** | Phase 2 (`Windows Build`) was interrupted during Rust toolchain activation before any Windows application source files were scaffolded in `windows/`. No Windows binary, Credential Manager secret store, screenshot privacy mask, or confirmation UI exists in `windows/` yet. **Must complete Phase 2 + apply the Phase 3 hardening checklist below before moving to Phase 4 (Android).** |
+| `windows/` (Target Windows Build) | **PASS** | Phase 2 Windows Build + Phase 3 Security Hardening complete. Standalone `902,656`-byte (`~881 KB`) `freefall-windows.exe` built statically with zero Electron/WebView2 and stock Windows DLL imports only. All 257 Rust tests, Python Windows parity tests, and live smoke checks (`--self-test`, `doctor`, `probe`) passed. Safe to proceed to Phase 4 (Android) after user approval. |
 
 ---
 
@@ -52,8 +52,11 @@ Inspected all `3` Outskill fork commits (`43d20a3`, `ce19535`, `ba29137` — `10
 - `clients/deny.toml` allows `crates.io` only, denies yanked/unmaintained/wildcard deps, and enforces permissive licenses (`MIT`, `Apache-2.0`, `Unicode-3.0`, `Unlicense`, `IJG`).
 - **Ignored Advisories Note:** `clients/deny.toml` ignores `RUSTSEC-2026-0370`, `RUSTSEC-2026-0371`, and `RUSTSEC-2026-0372` (`zvariant` / `zbus_names` / `zvariant_derive` via `zbus 5.13.2`). These are **Linux-only** (`clients/linux/`) and must **not** be pulled into `windows/`.
 
-### `windows/` Environment (`windows/.venv`)
-- `pip list` in `windows/.venv` (Python `3.13.18`) shows **only `pip 26.3.1`**. No `freefall` brain packages or Rust crates are built/installed inside `windows/` yet.
+### `windows/` Environment & Supply Chain (`windows/.venv`, `windows/.vendor/`, `windows/target/`)
+- **Target Binary:** `windows/target/x86_64-pc-windows-gnullvm/release/freefall-windows.exe` — **902,656 bytes (~881 KB)**, stripped, LTO-optimized, statically linked (`+crt-static`, `ld.lld`), zero Electron/WebView2, zero `libunwind.dll`/`libgcc`.
+- **PE DLL Imports (Stock Windows OS DLLs Only):** `bcryptprimitives.dll`, `KERNEL32.dll`, `ntdll.dll`, `USER32.dll`, `oleaut32.dll`, `d3d11.dll`, `dwmapi.dll`, `ole32.dll`, `advapi32.dll`, `propsys.dll`, `combase.dll`, `api-ms-win-core-synch-l1-2-0.dll`, `api-ms-win-core-winrt-l1-1-0.dll`, `shell32.dll`, `WS2_32.dll`, `api-ms-win-crt-*.dll`.
+- **Rust Vendored Crates:** **55** SHA-256-verified vendored crates in gitignored `windows/.vendor/` (pinned with `Cargo.lock` and `--locked`).
+- **Python Brain (`windows/brain/` + `windows/.venv`):** 36 hash-locked base packages + `sounddevice==0.5.6`, `pytest==9.2.0`, `onnx-asr==0.13.0`, `onnxruntime==1.23.2`, `numpy==2.5.5`, editable `freefall==0.3.0`.
 
 ---
 
@@ -105,13 +108,33 @@ Every outbound runtime endpoint is user-configured or part of explicit model/spe
 
 ---
 
-## 5. Required Actions Before Phase 4 (Android Build)
+## 5. Verified `windows/` Hardening & Build Results
 
-To transition this report from **FAIL** to **PASS**:
-1. Finish **Phase 2 (`windows/`)**: activate the extracted Rust `1.98.1` (`x86_64-pc-windows-gnu`) toolchain, install Windows brain dependencies into `windows/.venv`, and build/test the native Windows client + GUI + brain inside `windows/`.
-2. Bake every Phase 3 hardening fix directly into `windows/`:
-   - Windows Credential Manager (`CredWriteW`/`CredReadW`) API key storage
-   - Real-time password-field JPEG blackouts (`UIA_IsPasswordPropertyId`) + configurable sensitive-app/window exclusion privacy mask (`--exclude-app` / Settings > Privacy) + `frames_held` on Secure Desktop/UIA failure
-   - Anti-spoof `ConfirmPill` confirmation UI + `SafetyGate` Windows role/platform parity + wait-free `Esc Esc` kill switch + UIPI elevation detector
-   - Owner-only NTFS ACLs on local logs/notes/memory
-3. Re-run full verification (`cargo test`, Python `pytest`, live launch check, and security scan on `windows/`) and update this report to **PASS**.
+All Phase 3 hardening safeguards identified above are implemented and verified in `windows/`:
+
+### Implemented & Verified Safeguards
+1. **`credman.rs`**: Windows Credential Manager storage (`Freefall:<KEY_NAME>`), `SecretValue` zeroizing on drop with redacted `Debug`, and `redact_secrets` log/diagnostic scrubbing.
+2. **`privacy_mask.rs`**: `SecureFieldMask` password-rect blackouts, `AppExclusionList` (`19` default + `--exclude-app` rules), `OpenInputDesktop` Secure Desktop fail-closed `frames_held`, and UIPI elevated-window detection (`TokenElevation`).
+3. **`ui/overlay.rs`**: `WDA_EXCLUDEFROMCAPTURE` + anti-spoof `ConfirmPill` (`500ms` settle guard + `GetMessageExtraInfo() != 0x05C7D1FE`).
+4. **`hooks.rs` + `session.rs`**: Wait-free `Esc Esc` kill switch in every mode.
+5. **`windows/brain/src/freefall/_win_security.py`**: Owner-only NTFS DACLs (`SetNamedSecurityInfo` + `PROTECTED_DACL_SECURITY_INFORMATION` + `ACL(256)`) on `runs/`, `app-notes.json`, and `acting.lock`, plus Windows `codex.exe`/`.cmd` ownership verification in `providers/chatgpt.py`.
+6. **`keycheck.rs` & `open_copy.rs`**: WinHTTP header-only auth checks with loopback-only Ollama probe (`127.0.0.1`), and validated safe-open (`http`/`https`/`mailto` + validated folder/app only).
+7. **`brain.rs`**: `FREEFALL_OWNER_TOKEN` HMAC handshake + `FREEFALL_EXIT_WITH_APP=1` clean shutdown.
+
+### Build, Test & Smoke Verification Summary
+- **Rust Tests — 257 passed, 0 failed:**
+  - `freefall-protocol`: 3 unit + 5 spec
+  - `freefall-client-core`: 61 unit
+  - `freefall-gate`: 28 unit + 1 backtracking + 13 parity (1 ignored release timing)
+  - `freefall-lines`: 10 unit + 7 `act_parity` + 6 parity
+  - `freefall-pycompat`: 7 unit
+  - `freefall-windows`: 116 unit
+- **Python Brain Tests:**
+  - `test_win_parity.py`: 5/5 passed (including NTFS ACL enforcement via `SetNamedSecurityInfo`)
+  - `test_chatgpt_provider.py`: passed (exit 0)
+- **Live Smoke Checks:**
+  - `--self-test`: `self-test ok: client=freefall-windows/0.1.0 desktop=Normal exclusions=19 confirm_pill=ok`
+  - `doctor`: `desktop: Normal (frames_held=false)`, `exclusions: 19 rules active`, `audio inputs: 1 device(s)`, `credman keys: none saved`, `python brain: C:\Users\r6768\OneDrive\Desktop\Magix\windows\.venv\Scripts\python.exe`
+  - `probe`: exited 0 (`Visible windows (0):` inside isolated sandbox desktop).
+
+> **Verdict updated from `FAIL` to `PASS`.** Safe to proceed to Phase 4 (Android) after user approval.
