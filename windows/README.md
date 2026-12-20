@@ -12,7 +12,7 @@ Magix on Windows splits UI/OS control from reasoning/provider orchestration acro
   - **UI (`crates/app/src/ui/`)**: Win32 + Direct2D/DirectWrite — embedded `magix.ico` system tray icon, dark-navy/cyan HUD floating Command Box, click-through screen overlay (`WDA_EXCLUDEFROMCAPTURE`) with Companion Drop and draw shapes, anti-spoof `ConfirmPill`, 5-step Onboarding, 7-pane Settings, and 6-clock History waterfall.
   - **OS Backends (`crates/app/src/`)**: UI Automation (`uia.rs`), Windows Graphics Capture (`win/`), keyboard/mouse injection and wait-free low-level hooks (`hooks.rs`, `keys.rs`), WASAPI audio & WinRT SpeechSynthesizer (`audio.rs`), Windows Credential Manager (`credman.rs`), WinHTTP key checks (`keycheck.rs`), safe open & clipboard (`open_copy.rs`).
   - **Shared Workspace Crates**: `freefall-protocol` (`crates/protocol`), `freefall-client-core` (`crates/core`), `freefall-pycompat` (`crates/pycompat`), `freefall-gate` (`crates/gate`), `freefall-lines` (`crates/lines`) — preserved for wire compatibility with `windows/brain/`.
-  - **Binary**: `freefall-windows.exe` (`windows/crates/app`, reporting `magix-windows/0.1.0`).
+  - **Binary**: `freefall-windows.exe` (`windows/crates/app`, reporting `magix-windows/1.0.0`).
 - **Hardened Python 3.13 Brain (`windows/brain/` + `windows/.venv`)**
   - Local reasoning/tool loop, MCP server, provider adapters, safety gate, and optional local speech-to-text (`onnx-asr` + `onnxruntime`).
   - Launched automatically by `freefall-windows.exe` (checking `windows/.venv/Scripts/python.exe` with `PYTHONPATH=windows/brain/src`, `FREEFALL_OWNER_TOKEN`, and `FREEFALL_EXIT_WITH_APP=1`).

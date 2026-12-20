@@ -299,9 +299,14 @@ pub fn run_gui(exclude_apps: &[String]) -> Result<(), String> {
 
     unsafe {
         let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+        loop {
+            match hooks::pumped(GetMessageW(&mut msg, None, 0, 0).0) {
+                hooks::Pumped::Message => {
+                    let _ = TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+                hooks::Pumped::Quit | hooks::Pumped::Failed => break,
+            }
         }
     }
     tray.remove();
@@ -331,4 +336,14 @@ pub fn run_from_raw_args(raw: &[String]) -> Result<(), String> {
         return run_self_test(&parsed.exclude_apps);
     }
     run_headless(&parsed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn client_name_matches_magix_version() {
+        assert_eq!(CLIENT_NAME, "magix-windows/1.0.0");
+    }
 }

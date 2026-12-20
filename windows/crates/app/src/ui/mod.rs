@@ -422,8 +422,15 @@ pub fn load_magix_icon(desired_size: u16) -> Option<HICON> {
     }
 }
 
+fn cached_window_icon(slot: &std::sync::OnceLock<usize>, desired_size: u16) -> Option<HICON> {
+    let raw = *slot.get_or_init(|| load_magix_icon(desired_size).map_or(0, |h| h.0 as usize));
+    (raw != 0).then_some(HICON(raw as *mut std::ffi::c_void))
+}
+
 /// Applies the Magix J.A.R.V.I.S. HUD dark navy titlebar, cyan border, and window icon.
 pub fn apply_hud_window_chrome(hwnd: HWND) {
+    static SMALL_ICON: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    static BIG_ICON: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     unsafe {
         let dark: i32 = 1;
         let _ = DwmSetWindowAttribute(
@@ -446,7 +453,7 @@ pub fn apply_hud_window_chrome(hwnd: HWND) {
             (&border_color as *const u32).cast(),
             std::mem::size_of::<u32>() as u32,
         );
-        if let Some(small) = load_magix_icon(16) {
+        if let Some(small) = cached_window_icon(&SMALL_ICON, 16) {
             let _ = SendMessageW(
                 hwnd,
                 WM_SETICON,
@@ -454,7 +461,7 @@ pub fn apply_hud_window_chrome(hwnd: HWND) {
                 Some(LPARAM(small.0 as isize)),
             );
         }
-        if let Some(big) = load_magix_icon(32) {
+        if let Some(big) = cached_window_icon(&BIG_ICON, 32) {
             let _ = SendMessageW(
                 hwnd,
                 WM_SETICON,

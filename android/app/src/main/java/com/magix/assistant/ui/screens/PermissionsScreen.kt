@@ -19,6 +19,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +33,7 @@ import com.magix.assistant.ui.theme.MagixWarning
 /**
  * Snapshot of live Android permission and service states displayed on [PermissionsScreen].
  */
+@Immutable
 data class PermissionStatusState(
     val accessibilityEnabled: Boolean,
     val accessibilityConnected: Boolean,
@@ -81,16 +84,19 @@ fun PermissionsScreen(
             }
         }
 
+        val accessibilityBadge = remember(status.accessibilityConnected, status.accessibilityEnabled) {
+            when {
+                status.accessibilityConnected -> "Active"
+                status.accessibilityEnabled -> "Enabled (connecting)"
+                else -> "Required"
+            }
+        }
         PermissionCard(
             title = "Accessibility Service",
             subtitle = "Required for reading visible UI elements (with password masking), " +
                 "Drive mode gestures, double-Esc kill switch, and the floating STOP button.",
             isGranted = status.accessibilityEnabled,
-            badgeText = when {
-                status.accessibilityConnected -> "Active"
-                status.accessibilityEnabled -> "Enabled (connecting)"
-                else -> "Required"
-            },
+            badgeText = accessibilityBadge,
             note = if (!status.accessibilityEnabled) {
                 "Android 13+ sideloaded APKs: if greyed out, open App Info → ⋮ → Allow restricted settings."
             } else {

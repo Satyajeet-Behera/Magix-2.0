@@ -23,6 +23,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +60,7 @@ enum class MagixTab(
 /**
  * Pending explicit user confirmation modal triggered whenever [SafetyGate] returns CONFIRM.
  */
+@Immutable
 data class PendingConfirmation(
     val actionSummary: String,
     val decision: SafetyDecision,
@@ -113,7 +116,12 @@ fun MagixApp(
     onDenyAction: () -> Unit,
 ) {
     var currentTab by remember { mutableStateOf(MagixTab.HOME) }
-    val showStopBar = isCapturing || isTaskActive
+    val showStopBar by remember(isCapturing, isTaskActive) {
+        derivedStateOf { isCapturing || isTaskActive }
+    }
+    val onStopClick = remember {
+        { KillSwitchController.trigger("In-app STOP button") }
+    }
 
     if (pendingConfirmation != null) {
         AlertDialog(
@@ -166,9 +174,7 @@ fun MagixApp(
                 PersistentStopBar(
                     isCapturing = isCapturing,
                     isTaskActive = isTaskActive,
-                    onStopClick = {
-                        KillSwitchController.trigger("In-app STOP button")
-                    },
+                    onStopClick = onStopClick,
                 )
             }
         },

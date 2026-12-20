@@ -9,6 +9,10 @@
 runs/
 .scratch/
 .tools/
+keystore.properties
+android/keystore/*.jks
+android/keystore/*.keystore
+releases/windows/*.zip
 
 # ==============================================================================
 # Windows Builds (Rust / MSVC / Win32 / WiX / Visual Studio)

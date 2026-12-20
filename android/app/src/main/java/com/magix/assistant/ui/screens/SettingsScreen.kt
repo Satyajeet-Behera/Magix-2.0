@@ -28,7 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,6 +66,14 @@ fun SettingsScreen(
     var apiKeyDraft by remember(selectedProvider) { mutableStateOf("") }
     var showApiKey by remember { mutableStateOf(false) }
     var exclusionDraft by remember { mutableStateOf("") }
+    val canSaveKey by remember { derivedStateOf { apiKeyDraft.isNotBlank() } }
+    val canTestKey by remember(isTestingKey, hasSavedKey, selectedProvider) {
+        derivedStateOf {
+            !isTestingKey &&
+                (apiKeyDraft.isNotBlank() || hasSavedKey || !selectedProvider.requiresApiKey)
+        }
+    }
+    val canAddExclusion by remember { derivedStateOf { exclusionDraft.isNotBlank() } }
 
     LaunchedEffect(selectedProvider) {
         apiKeyDraft = ""
@@ -168,14 +178,13 @@ fun SettingsScreen(
                             onSaveApiKey(selectedProvider, apiKeyDraft)
                             apiKeyDraft = ""
                         },
-                        enabled = apiKeyDraft.isNotBlank(),
+                        enabled = canSaveKey,
                     ) {
                         Text("Save Key")
                     }
                     OutlinedButton(
                         onClick = { onTestApiKey(selectedProvider, apiKeyDraft) },
-                        enabled = !isTestingKey &&
-                            (apiKeyDraft.isNotBlank() || hasSavedKey || !selectedProvider.requiresApiKey),
+                        enabled = canTestKey,
                     ) {
                         Text(if (isTestingKey) "Testing…" else "Test Key")
                     }
@@ -236,11 +245,13 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     defaultExclusions.forEach { rule ->
-                        AssistChip(
-                            onClick = {},
-                            enabled = false,
-                            label = { Text(rule) },
-                        )
+                        key(rule) {
+                            AssistChip(
+                                onClick = {},
+                                enabled = false,
+                                label = { Text(rule) },
+                            )
+                        }
                     }
                 }
 
@@ -263,11 +274,13 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         customExclusions.forEach { rule ->
-                            InputChip(
-                                selected = false,
-                                onClick = { onRemoveCustomExclusion(rule) },
-                                label = { Text("$rule ×") },
-                            )
+                            key(rule) {
+                                InputChip(
+                                    selected = false,
+                                    onClick = { onRemoveCustomExclusion(rule) },
+                                    label = { Text("$rule ×") },
+                                )
+                            }
                         }
                     }
                 }
@@ -289,7 +302,7 @@ fun SettingsScreen(
                             onAddCustomExclusion(exclusionDraft)
                             exclusionDraft = ""
                         },
-                        enabled = exclusionDraft.isNotBlank(),
+                        enabled = canAddExclusion,
                     ) {
                         Text("Add")
                     }

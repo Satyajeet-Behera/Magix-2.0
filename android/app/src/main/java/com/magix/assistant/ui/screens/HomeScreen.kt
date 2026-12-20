@@ -26,6 +26,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +59,7 @@ enum class MagixMode(
 /**
  * A single entry in the active task step log on [HomeScreen].
  */
+@Immutable
 data class TaskLogEntry(
     val timestamp: String,
     val message: String,
@@ -85,6 +88,10 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     var pendingDriveConsent by remember { mutableStateOf(false) }
+    val canRunTask by remember(promptText, isTaskActive) {
+        derivedStateOf { promptText.isNotBlank() && !isTaskActive }
+    }
+    val recentTaskLog = remember(taskLog) { taskLog.takeLast(12).asReversed() }
 
     if (pendingDriveConsent) {
         AlertDialog(
@@ -260,7 +267,7 @@ fun HomeScreen(
                 ) {
                     Button(
                         onClick = onRunTask,
-                        enabled = promptText.isNotBlank() && !isTaskActive,
+                        enabled = canRunTask,
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(if (isTaskActive) "Running…" else "Run (${selectedMode.label})")
@@ -300,14 +307,14 @@ fun HomeScreen(
                     text = "Activity Log",
                     style = MaterialTheme.typography.titleSmall,
                 )
-                if (taskLog.isEmpty()) {
+                if (recentTaskLog.isEmpty()) {
                     Text(
                         text = "No steps yet. Choose a mode, enter a prompt, or start Screen Capture.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    taskLog.takeLast(12).asReversed().forEachIndexed { index, entry ->
+                    recentTaskLog.forEachIndexed { index, entry ->
                         if (index > 0) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                         }
